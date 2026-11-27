@@ -89,9 +89,14 @@ void TcpServer::HandleCloseInLoop(const std::shared_ptr<TcpConnection> & conn){
     LOG_DEBUG << "TcpServer::HandleCloseInLoop - Remove connection id: "
               << conn->id() << " and fd: " << conn->fd();
 
-    errif(connections_map_.find(conn->fd()) == connections_map_.end(), "[删除客户端]该socketfd无效, 无法删除");
+    auto it = connections_map_.find(conn->fd());
+    if (it == connections_map_.end()){
+         LOG_WARN << "[删除客户端]连接不存在, fd: " << conn->fd()
+                 << ", id: " << conn->id();
+        return;
+    }
+        
     connections_map_.erase(conn->fd());
-
     conn->loop()->QueueInLoop(std::bind(&TcpConnection::ConnectionDestruct, conn));
 }
 

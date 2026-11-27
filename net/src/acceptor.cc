@@ -5,6 +5,7 @@
 
 #include "sys/fcntl.h"
 #include "sys/socket.h"
+#include "logger.h"
 
 #include "arpa/inet.h"
 
@@ -57,16 +58,36 @@ void Acceptor::Listen(){
 *   AcceptConnection函数
 */
 void Acceptor::AcceptConnection(){
-    struct sockaddr_in client{};
-    socklen_t client_addrLength = sizeof(client);
+    
     assert(listenfd_ != -1);
 
-    int clnt_fd = ::accept4(listenfd_, reinterpret_cast<sockaddr*>(&client), &client_addrLength, SOCK_CLOEXEC | SOCK_NONBLOCK);
-
-    errif(clnt_fd == -1, "服务器接收客户端失败");
-
-    if(new_connection_callback_){
-        new_connection_callback_(clnt_fd);
+    // feat: accept用循环接收连接，能减少epoll的唤醒次数，防止高并发下积压雪崩
+    while(true){
+        struct sockaddr_in client{};
+        socklen_t client_addrLength = sizeof(client);
+        int clnt_fd = ::accept4(listenfd_, reinterpret_cast<sockaddr*>(&client), &client_addrLength, SOCK_CLOEXEC | SOCK_NONBLOCK);
+    /* 
+     *  accept4返回-1的情形：
+     *  errno = EMFILE、ENFILE，表示进程fd/系统fd耗尽，可恢复
+     *  errno = ECONNABORTED，客户端三次握手后立即RST，正常
+     *  errno = EPERM，防火墙拦截，可恢复
+     *  errno = EINTR，信号中断，必须重试
+     *  errno == EAGAIN / EWOULDBLOCK,
+     */
+        if(clnt_fd >= 0){   // 一次性处理所有链接
+            if(new_connection_callback_)    new_connection_callback_(clnt_fd);
+            continue;
+        }
+        
+        if(errno == EAGAIN || errno == EWOULDBLOCK) break;  // 当前数据取完了，退出
+        if(errno == EINTR)  continue;
+        if(errno == EMFILE || errno == ENFILE){ // fd耗尽，退出
+            LOG_ERROR << "[Accept]fd耗尽: " << strerror(errno);
+            break;
+        }
+        if(errno == ECONNABORTED) continue; // 客户端三次握手后立即RST，再次尝试
+        LOG_ERROR << "[Accept]失败: " << strerror(errno);
+        break;
     }
 }
 

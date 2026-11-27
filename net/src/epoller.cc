@@ -2,6 +2,7 @@
 #include "utils.h"
 #include "channel.h"
 #include <unistd.h>
+#include <logger.h>
 #include <cstring>
 
 Epoller::Epoller(int flag){
@@ -27,7 +28,11 @@ Epoller::~Epoller(){
 std::vector<Channel*> Epoller::Poll(int timeout) const{
     std::vector<Channel*> active_channels;
     int nfds = epoll_wait(epfd_, events_.get(), 1024, timeout);
-    errif(nfds == -1, "epoll_wait错误");
+    if(nfds == -1){
+        if(errno == EINTR) return {};       // 返回EINTR是正常的，返回空，下一轮继续
+        LOG_FATAL << "[Poll]epoll_wait错误: " << strerror(errno);
+        return {};
+    }
 
     for(int i = 0; i < nfds; ++ i){
         /*
@@ -63,8 +68,24 @@ void Epoller::UpdateChannel(Channel* channel) const {
 *   DeleteChannel函数
 */
 void Epoller::DeleteChannel(Channel* channel) const{
+    if(!channel->in_epoll()) return;
     int sockfd = channel->fd();
-    //为什么这里可以不传epoll_events指针？？？---因为该指针用于获取事件具体信息，删除操作不需要
-    errif((epoll_ctl(epfd_, EPOLL_CTL_DEL, sockfd, nullptr) == -1), "epoll del错误");
+
+    /*
+    *   ENOENT	fd不在 epoll 实例里，正常
+    *   EBADF   fd已经无效，正常
+    */ 
+    if(epoll_ctl(epfd_, EPOLL_CTL_DEL, sockfd, nullptr) < 0){
+        if (errno == ENOENT || errno == EBADF) {
+            // fd 已不在 epoll / 已关闭：正常，清理路径的常见情况
+            LOG_DEBUG << "epoll_ctl DEL fd=" << sockfd
+                      << " 已经被移除: " << strerror(errno);
+        }
+        else{
+            LOG_ERROR << "epoll_ctl DEL fd=" << sockfd
+                      << " 失败: " << strerror(errno);
+        }
+    }
+
     channel->set_in_epoll(false);
 }
