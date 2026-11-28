@@ -183,11 +183,12 @@ void TcpConnection::WriteNonBlocking(){
     while(output_buffer_.ReadableBytes() > 0){
         int savedErrno = 0;
         ssize_t write_bytes = output_buffer_.WriteFd(connfd_, &savedErrno);
+
         if(write_bytes > 0) continue;    
         if(savedErrno == EINTR) continue;
         if(savedErrno == EAGAIN || savedErrno == EWOULDBLOCK) break;
         
-        LOG_DEBUG << "客户端:" << connfd_ << "写取出错: " << strerror(errno);
+        LOG_DEBUG << "客户端:" << connfd_ << "写取出错: " << strerror(savedErrno);
         HandleClose();
         return;
     }
