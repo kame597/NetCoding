@@ -8,12 +8,14 @@ class Buffer{
 public:
     static const size_t kCheapPrepend = 8;      // prependable部分字节
     static const size_t kInitialSize = 1024;    // 初始buffer的大小 = kCheapPrepend + kInitialSize
+    static const size_t kDefaultMaxSize = 64 * 1024 * 1024; // 默认缓冲区最大大小为64MB
 
     DISALLOW_COPY_AND_MOVE(Buffer);
-    Buffer(size_t initalSize = kInitialSize):
+    Buffer(size_t initalSize = kInitialSize, size_t maxsize = kDefaultMaxSize):
         buffer_(kCheapPrepend + initalSize),
         read_index_(kCheapPrepend),
-        write_index_(kCheapPrepend)
+        write_index_(kCheapPrepend),
+        max_size_(maxsize)
     {}
     ~Buffer() = default;
 
@@ -35,9 +37,9 @@ public:
 
     void Prepend(const char* data, size_t len);
 
-    void Append(const char* data, size_t len);
+    bool Append(const char* data, size_t len);
 
-    void EnsureWritableBytes(size_t len);
+    bool EnsureWritableBytes(size_t len);
 
     void ExpandSpace(size_t len);
 
@@ -58,6 +60,8 @@ public:
     const char* FindCRLF() const;
     
 private:
+    size_t max_size_;
+
     std::vector<char> buffer_;
     size_t read_index_;
     size_t write_index_;

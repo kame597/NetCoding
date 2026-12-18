@@ -1,9 +1,17 @@
 #include "http_context.h"
+#include "logger.h"
 #include <algorithm>
 
-HttpContext::HttpContext():state_(HttpRequestParseState::kExpectRequestLine){
 
-}
+/*
+*   @brief
+*   构造函数初始化报文body上限，和报文状态机的初始状态
+*/
+HttpContext::HttpContext(size_t max_body_size = kDefaultMaxBodySize):
+state_(HttpRequestParseState::kExpectRequestLine),
+max_body_size_(max_body_size)
+{}
+
 
 HttpContext::~HttpContext(){
 }
@@ -108,12 +116,12 @@ HttpContext::ParseState HttpContext::ParseHeaders(Buffer * buf){
 /*
 *   ParseBody
 *   @brief
-*   解析报文主体，因为没有crlf界定，因此需要用首部行的Content-Length来界定
+*   解析报文主体，因为body部分没有crlf界定，因此需要用首部行的Content-Length来界定
 */
 HttpContext::ParseState HttpContext::ParseBody(Buffer *buf){
     std::string len_str = request_.get_header_value("content-length");
     if(len_str.empty())
-        return ParseState::kOk; //长度字段为空，说明body为空，正常返回
+        return ParseState::kOk; //长度字段为空，说明body为空，可以直接返回
     
     size_t content_length = 0;
     try{
@@ -125,6 +133,12 @@ HttpContext::ParseState HttpContext::ParseBody(Buffer *buf){
     }catch(const std::exception&){  //捕获stoul的两种异常：一种是开头非数字，另一种是数值超出范围
         return ParseState::kError;
     }
+
+    if(content_length > max_body_size_){
+        LOG_WARN << "[ParseBody]Content-Length 超限: " << content_length;
+        return ParseState::kError;
+    }
+
 
     if(buf->ReadableBytes() < content_length)
         return ParseState::kNeedMore;

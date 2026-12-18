@@ -167,7 +167,11 @@ void TcpConnection::ReadNonBlocking(){
         }
         if(savedErrno == EINTR) continue; //正常程序中断
         if(savedErrno == EAGAIN || savedErrno == EWOULDBLOCK) break; //程序读取完成，或者没有数据可读了
-            
+        if(savedErrno == ENOBUFS){
+            LOG_WARN << "[ReadNonBlocking]读缓冲超限, fd: " << connfd_;
+            ForceClose();
+            return;
+        }
         LOG_DEBUG << "客户端:" << connfd_ << "读取出错: " << strerror(savedErrno);
         HandleClose();
         break;

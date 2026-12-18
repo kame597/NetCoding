@@ -30,13 +30,16 @@ public:
         kError      //报文非法
     };
 
-    HttpContext();
+    static constexpr size_t kDefaultMaxBodySize = 8 * 1024 * 1024;  // 限定默认body的最大上限为8MB，可通过构造函数或接口函数更改
+
+    explicit HttpContext(size_t max_body_size = kDefaultMaxBodySize);
     ~HttpContext();
     ParseResult ParseRequest(Buffer* buf);   //解析请求
 
     bool GotAll() const {return state_ == HttpRequestParseState::kGotAll;}
     void Reset();
     const HttpRequest& request() const {return request_;}
+    void set_max_body_size(size_t size){max_body_size_ = size;}
 
 private:
     ParseState ParseRequestLine(Buffer*);    //解析请求行
@@ -45,6 +48,7 @@ private:
     bool ParseUrl(const std::string&);    //解析Url
     HttpRequest request_;
     HttpRequestParseState state_;
+    size_t max_body_size_;
 };
 
 

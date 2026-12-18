@@ -45,7 +45,7 @@ public:
     
    // 关闭
    void HandleClose();      
-   void ForceClose();       //服务器主动关闭连接，发生在超时情景下
+   void ForceClose();       //服务器主动关闭连接，发生在超时和缓冲区超限情景下
 
    // 定时器
    void EnableIdleTimeout(int seconds);

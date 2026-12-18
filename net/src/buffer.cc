@@ -19,19 +19,29 @@ void Buffer::Prepend(const char *data, size_t len){
     std::copy(data, data + len, begin() + read_index_);    // copy：前两个参数为一个输入区间范围，第三个参数为输出起点，是泛型算法，此处等价于memcpy(begin() + read_index_, d, len);
 }
 
-void Buffer::EnsureWritableBytes(size_t len)
+/*
+*   @brief
+*   通过传入的len确保是否需要扩容，如果允许扩容并完成扩容，返回true；如果超限，返回false
+*/
+bool Buffer::EnsureWritableBytes(size_t len)
 {
     if(WritableBytes() < len){
+        if(ReadableBytes() + len > max_size_) return false;
         ExpandSpace(len);
     }
-    assert(WritableBytes() >= len);
+    return true;
 }
 
-void Buffer::Append(const char *data, size_t len)
+/*
+*   @brief
+*   先调用EnsureWritableBytes按条件判断是否触发扩容，再用copy插入数据，更新写索引
+*/
+bool Buffer::Append(const char *data, size_t len)
 {
-    EnsureWritableBytes(len);
+    if(!EnsureWritableBytes(len)) return false;
     std::copy(data, data + len, BeginWrite());   
     write_index_ += len;
+    return true;
 }
 
 void Buffer::ExpandSpace(size_t len){
@@ -77,7 +87,10 @@ ssize_t Buffer::ReadFd(int fd, int *savedError)
     }
     else{   // 读取字节数大于可写区域，则将extraBuf存的内容移进缓冲区，并进行Append扩容
         write_index_ = buffer_.size();
-        Append(extraBuf, nread - writable);
+        if(!Append(extraBuf, nread - writable)){    // 触发超限，直接报错返回
+            *savedError = ENOBUFS;
+            return -1;
+        }
     }
     return nread;
 }
