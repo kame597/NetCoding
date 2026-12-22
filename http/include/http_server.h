@@ -1,7 +1,7 @@
 #pragma once
 #include "common.h"
 #include "http_connection.h"
-
+#include "router.h"
 #include "tcp_server.h"
 
 #include <unordered_map>
@@ -25,6 +25,7 @@ public:
     void Start();
     void SetConnTimeout(int timeout);
     void set_message_callback(HttpConnection::MessageCallback cb);
+    void AddRoute(HttpRequest::Method method, const std::string& path, Router::Handler handler);
 
 
 private:
@@ -36,4 +37,11 @@ private:
     std::unordered_map<uint64_t, std::shared_ptr<HttpConnection>> http_conns_;   //此处为什么也要用共享指针呢？ --同样是保护作用，防止在执行功能时提前析构导致悬垂访问
     std::mutex conns_mutex_;                            //保护connection_map_的跨线程读写
     HttpConnection::MessageCallback message_callback_;  //用于注册业务逻辑的回调函数
+    Router router_;
 };
+
+/*
+*   当前请求链路：
+*   TcpServer → HttpServer::OnMessage → HttpConnection::OnMessage → HandleRequest → message_callback_(req, &resp)
+*   加入路由表后则可以用路由表注册
+*/

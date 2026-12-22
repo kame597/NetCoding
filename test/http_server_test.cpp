@@ -20,30 +20,30 @@ int main(int argc, char* args[]){
     static const std::string kBody64K(64 * 1024, 'c');
 
     // 具体业务注入
-    server->set_message_callback([](const HttpRequest& req, HttpResponse* resp){
-        resp->set_version("HTTP/1.1");
-        const std::string& url = req.url();
-        if(url == "/"){
-            resp->set_status_code(HttpResponse::StatusCode::k200Ok);
-            resp->add_header("Content-Type", "text/plain");
-            resp->set_body("this is a test\n");
-        }else if(url == "/1k"){
-            resp->set_status_code(HttpResponse::StatusCode::k200Ok);
-            resp->add_header("Content-Type", "text/plain");
-            resp->set_body(kBody1K);
-        }else if(url == "/16k"){
-            resp->set_status_code(HttpResponse::StatusCode::k200Ok);
-            resp->add_header("Content-Type", "text/plain");
-            resp->set_body(kBody16K);
-        }else if(url == "/64k"){
-            resp->set_status_code(HttpResponse::StatusCode::k200Ok);
-            resp->add_header("Content-Type", "text/plain");
-            resp->set_body(kBody64K);
-        }else{
-            resp->set_status_code(HttpResponse::StatusCode::k404NotFound);
-            resp->set_body("404 Not Found\n");
-        }
+    server->AddRoute(HttpRequest::Method::kGet, "/", [](const HttpRequest& req, HttpResponse* resp){
+        resp->set_status_code(HttpResponse::StatusCode::k200Ok);
+        resp->add_header("Content-Type", "text/plain");
+        resp->set_body("this is a test\n");
     });
+
+    server->AddRoute(HttpRequest::Method::kGet, "/1k", [](const HttpRequest& req, HttpResponse* resp){
+        resp->set_status_code(HttpResponse::StatusCode::k200Ok);
+        resp->add_header("Content-Type", "text/plain");
+        resp->set_body(kBody1K);
+    });
+
+    server->AddRoute(HttpRequest::Method::kGet, "/16k", [](const HttpRequest& req, HttpResponse* resp){
+        resp->set_status_code(HttpResponse::StatusCode::k200Ok);
+        resp->add_header("Content-Type", "text/plain");
+        resp->set_body(kBody16K);
+    });
+
+    server->AddRoute(HttpRequest::Method::kGet, "/64k", [](const HttpRequest& req, HttpResponse* resp){
+        resp->set_status_code(HttpResponse::StatusCode::k200Ok);
+        resp->add_header("Content-Type", "text/plain");
+        resp->set_body(kBody64K);
+    });
+
     server->Start();
     return 0;
 }

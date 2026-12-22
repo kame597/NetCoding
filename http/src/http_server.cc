@@ -11,6 +11,16 @@ HttpServer::HttpServer(EventLoop* loop, const char* ip, const int port){
     tcp_server_->set_close_callback(
         std::bind(&HttpServer::OnClose, this, std::placeholders::_1)
     );
+
+    // 将message回调绑定成router的调用，如果router的dispatch分发失败，则手动构造失败响应的resp
+    message_callback_ = [this](const HttpRequest& req, HttpResponse* resp){
+        if(!router_.Dispatch(req, resp)){
+            resp->set_version("HTTP/1.1");
+            resp->set_status_code(HttpResponse::StatusCode::k404NotFound);
+            resp->add_header("Content-Type", "text/plain");
+            resp->set_body("404 Not Found\n");
+        }
+    };
 }
 
 HttpServer::~HttpServer(){
@@ -34,6 +44,11 @@ void HttpServer::SetConnTimeout(int timeout){
 */
 void HttpServer::set_message_callback(HttpConnection::MessageCallback cb){
     message_callback_ = cb;
+}
+
+void HttpServer::AddRoute(HttpRequest::Method method, const std::string &path, Router::Handler handler)
+{
+    router_.AddRoute(method, path, std::move(handler));
 }
 
 /*
