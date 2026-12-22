@@ -64,7 +64,7 @@ void HttpConnection::HandleRequest(const HttpRequest &req){
 *   通过TcpConnection，发送序列化了的HttpResponse
 */
 void HttpConnection::SendResponse(const HttpResponse &resp){
-    std::string std_resp = resp.ToString(true);
+    std::string std_resp = resp.ToString(true);     // keep-alive暂时固定为true
     conn_->Send(std_resp);
 }
 
