@@ -7,7 +7,7 @@
 *   @brief
 *   构造函数初始化报文body上限，和报文状态机的初始状态
 */
-HttpContext::HttpContext(size_t max_body_size = kDefaultMaxBodySize):
+HttpContext::HttpContext(size_t max_body_size):
 state_(HttpRequestParseState::kExpectRequestLine),
 max_body_size_(max_body_size)
 {}
