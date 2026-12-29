@@ -16,6 +16,8 @@ public:
     // 启动线程, 使EventLoop成为IO线程
     EventLoop* StartLoopThread();
 
+    void Stop();
+
 private:
     void ThreadFunc();  //当前线程所运行的函数
 

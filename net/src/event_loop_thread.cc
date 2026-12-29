@@ -5,12 +5,7 @@ EventLoopThread::EventLoopThread():created_loop_(nullptr){}
 
 EventLoopThread::~EventLoopThread(){
     if(thread_.joinable())
-    /*
-    *  暂时的析构方法，放弃等待，让线程自生自灭
-    *  如果是join，则是等待线程返回，但是EventLoop是一个死循环，因此会阻塞
-    */
-        thread_.detach(); 
-        
+        thread_.join();
 }
 
 EventLoop *EventLoopThread::StartLoopThread()
@@ -25,6 +20,16 @@ EventLoop *EventLoopThread::StartLoopThread()
         return created_loop_ != nullptr;
     });
     return created_loop_;
+}
+
+/**
+ * @brief    调用该线程的事件循环的Quit，关闭该事件循环
+ */
+void EventLoopThread::Stop()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if(created_loop_ != nullptr)
+        created_loop_->Quit();
 }
 
 /*

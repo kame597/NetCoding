@@ -86,6 +86,22 @@ void TcpConnection::ForceClose(){
     }
 }
 
+/**
+ * @brief 优雅关闭接口，负责置连接标志位和关闭定时器，尝试处理缓冲区剩余数据
+ * @note 缓冲区无论数据有无都统一交给Write处理，Write能负责HandleClose关闭连接
+ */
+void TcpConnection::GracefulClose()
+{
+    LOG_DEBUG << "[TcpConnection] 优雅关闭触发, fd = " << connfd_;
+    if(conn_state_ != ConnectionState::Connected) return;   // 幂等保护
+
+    conn_state_ = ConnectionState::Closing;
+    conn_channel_->DisableRead();
+    CancelIdleTimer();
+
+    Write();    // 统一交给Write里处理剩余数据，并关闭连接
+}
+
 /*
 *   @brief
 *   启用空闲定时器，开启定时关闭任务
@@ -136,10 +152,16 @@ void TcpConnection::Read(){
     ReadNonBlocking();
 }
 
+/**
+ * @brief 执行写操作，调用WriteNonBlocking写内容，确保输出缓冲区清空
+ * @note 允许写操作的状态为Conneted状态和Closing状态，若写完后发现状态为Closing，则关闭连接
+ */
 void TcpConnection::Write(){
-    if(conn_state_ != ConnectionState::Connected) return;
+    // 在Connected状态和Closing状态下都允许写
+    if(conn_state_ != ConnectionState::Connected && conn_state_ != ConnectionState::Closing) return;
     WriteNonBlocking();
-    if(conn_state_ != ConnectionState::Connected) return;
+    if(conn_state_ != ConnectionState::Connected && conn_state_ != ConnectionState::Closing) return;
+
     if(output_buffer_.ReadableBytes() > 0){     //如果输出缓冲区有内容，则启用写
         if(!writing_){
             writing_ = true;
@@ -151,6 +173,8 @@ void TcpConnection::Write(){
             writing_ = false;
             conn_channel_->DisableWrite();
         }
+        if(conn_state_ == ConnectionState::Closing)
+            HandleClose();
     }
 }
 

@@ -23,6 +23,11 @@ public:
     ~HttpServer();
 
     void Start();
+
+
+    /// @brief 优雅关闭接口，直接关闭服务器
+    /// @note 只在主线程调用，非线程安全
+    void Stop();
     void SetConnTimeout(int timeout);
     void set_message_callback(HttpConnection::MessageCallback cb);
     void AddRoute(HttpRequest::Method method, const std::string& path, Router::Handler handler);
@@ -38,6 +43,8 @@ private:
     std::mutex conns_mutex_;                            //保护connection_map_的跨线程读写
     HttpConnection::MessageCallback message_callback_;  //用于注册业务逻辑的回调函数
     Router router_;
+
+    bool stopped_{false};
 };
 
 /*

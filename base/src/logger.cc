@@ -79,6 +79,15 @@ void Logger::SetInterval(int interval)
     g_flush_interval = interval;
 }
 
+/**
+ * @brief   日志关闭接口，用于排空日志并停止日志线程
+ * @note    该接口用于让日志线程退出顺序可控
+ */
+void Logger::Stop()
+{
+    AsyncLogger().Stop();
+}
+
 /*
  *   @brief
  *   生成标准化的日志前缀

@@ -91,6 +91,17 @@ void Acceptor::AcceptConnection(){
     }
 }
 
+/**
+ * @brief   从Epoll上摘除listen_channel_，停止接收新链接
+ */
+void Acceptor::Stop()
+{
+    if(listen_channel_){
+        listen_channel_->DisableRead();
+        loop_->DeleteChannel(listen_channel_.get());
+    }
+}   
+
 /*
 *   set_newconnection_callback函数
 *   将一个可调用对象赋给new_connection_

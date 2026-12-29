@@ -8,6 +8,7 @@
 #include <functional>
 #include <vector>
 #include <mutex>
+#include <atomic>
 
 class Epoller;
 class Channel;
@@ -40,6 +41,10 @@ public:
     int64_t RunEvery(double interval, std::function<void()> cb);
     void CancelTimer(int64_t id);
 
+    
+    /// @brief  置退出标志位为true，关闭对应事件循环
+    void Quit();
+
 
 private:
     std::unique_ptr<Epoller> poller_;
@@ -53,4 +58,6 @@ private:
     pid_t tid_;     //  存储当前线程的tid
 
     std::unique_ptr<TimerQueue> timer_queue_;
+
+    std::atomic<bool> quit_{false};
 };

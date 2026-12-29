@@ -1,4 +1,5 @@
 #include "http_server.h"
+#include "logger.h"
 
 HttpServer::HttpServer(EventLoop* loop, const char* ip, const int port){
     tcp_server_ = std::make_unique<TcpServer>(loop, ip, port);
@@ -32,6 +33,16 @@ HttpServer::~HttpServer(){
 */
 void HttpServer::Start(){
     tcp_server_->Start();
+}
+
+
+void HttpServer::Stop()
+{   
+    LOG_DEBUG << "[HttpServer] Stop触发";
+    if(stopped_) return;    // 幂等保护
+    stopped_ = true;
+
+    tcp_server_->Stop();    // 通过底层tcp_server_的Stop实现
 }
 
 void HttpServer::SetConnTimeout(int timeout){

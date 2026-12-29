@@ -1,13 +1,16 @@
 #include "event_loop.h"
 #include "http_server.h"
 #include "logger.h"
+#include "signal_handler.h"
 #include <memory>
 #include <iostream>
 int main(int argc, char* args[]){
 
+    SignalHandler signal_handler;
+
     Logger::SetLogFile("log.txt");
     Logger::SetInterval(3);
-    Logger::SetLogLevel(LogLevel::kError);
+    Logger::SetLogLevel(LogLevel::kDebug);
 
     int port = 8888;
     std::string ip = "127.0.0.1";
@@ -24,6 +27,12 @@ int main(int argc, char* args[]){
         resp->set_status_code(HttpResponse::StatusCode::k200Ok);
         resp->add_header("Content-Type", "text/plain");
         resp->set_body("this is a test\n");
+    });
+
+    server->AddRoute(HttpRequest::Method::kPost, "/hello", [](const HttpRequest& req, HttpResponse* resp){
+        resp->set_status_code(HttpResponse::StatusCode::k200Ok);
+        resp->add_header("Content-Type", "text/plain");
+        resp->set_body(req.body() + "\n"); // 一个简单的POST回显
     });
 
     server->AddRoute(HttpRequest::Method::kGet, "/1k", [](const HttpRequest& req, HttpResponse* resp){
@@ -44,7 +53,14 @@ int main(int argc, char* args[]){
         resp->set_body(kBody64K);
     });
 
+    signal_handler.Start(loop.get(), [&server]{
+        server->Stop();
+    });
+
     server->Start();
+
+    // 在退出后，排空日志
+    Logger::Stop();
     return 0;
 }
 

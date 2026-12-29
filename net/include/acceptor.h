@@ -25,6 +25,8 @@ public:
 
     // 接收链接
     void AcceptConnection();
+
+    void Stop();
 private:
     EventLoop* loop_;    //此处用裸指针，因为EventLoop生命周期最长
     int listenfd_;       // 监听socket的fd

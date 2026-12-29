@@ -23,6 +23,7 @@ public:
     enum ConnectionState{
         Invalid = 1,
         Connected,
+        Closing,
         DisConnected
     };
 
@@ -46,6 +47,7 @@ public:
    // 关闭
    void HandleClose();      
    void ForceClose();       //服务器主动关闭连接，发生在超时和缓冲区超限情景下
+   void GracefulClose();
 
    // 定时器
    void EnableIdleTimeout(int seconds);

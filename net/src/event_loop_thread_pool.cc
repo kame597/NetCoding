@@ -3,7 +3,7 @@
 #include "event_loop.h"
 
 EventLoopThreadPool::EventLoopThreadPool(EventLoop *loop):
-    main_reactor_(loop), thread_nums_(0), next_(0){}
+    main_reactor_(loop),thread_nums_(0), next_(0){}
 
 EventLoopThreadPool::~EventLoopThreadPool(){}
 
@@ -32,4 +32,13 @@ EventLoop *EventLoopThreadPool::next_loop(){
             next_ = 0;
     }
     return ret;
+}
+
+
+void EventLoopThreadPool::StopAll()
+{
+    for(auto& t : threads_)
+        t->Stop();
+    threads_.clear();
+    loops_.clear();
 }

@@ -33,6 +33,8 @@ public:
     static void SetLogFile(std::string basename);
     static void SetInterval(int interval);
 
+    static void Stop();
+
     
 
 private:

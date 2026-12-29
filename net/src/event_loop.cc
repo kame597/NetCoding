@@ -32,12 +32,13 @@ void EventLoop::Loop(){
     *   获取当前线程的tid并存储
     */
     tid_ = current_thread::tid();   
-    while(true){
+    while(!quit_){
         for(auto active_ch : poller_->Poll(-1)){  //关键阻塞点：Poll可能引发阻塞，导致DoPendingFunctors无法执行
             active_ch->HandleEvent();
         }
         DoPendingFunctors();    // 执行完就绪任务后，处理运行队列待处理的任务
     }
+    DoPendingFunctors();    // 在退出前执行完队列里的残留任务
 }
 
 void EventLoop::DoPendingFunctors(){
@@ -58,6 +59,10 @@ void EventLoop::DoPendingFunctors(){
     calling_functors_ = false;
 }
 
+/**
+ * @brief   将func填入就绪队列，如果是跨线程投递，则用wakeup_fd唤醒loop
+ * @param   func 需要执行的具体任务
+ */
 void EventLoop::QueueInLoop(std::function<void()> func){
     {
         std::lock_guard lock(pending_mutex_);
@@ -111,6 +116,13 @@ int64_t EventLoop::RunEvery(double interval, std::function<void()> cb)
 
 void EventLoop::CancelTimer(int64_t id){
     timer_queue_->CancelTimer(id);
+}
+
+
+void EventLoop::Quit(){
+    quit_ = true;
+    if(!IsInLoopThread())
+        QueueInLoop([]{});
 }
 
 void EventLoop::UpdateChannel(Channel* channel) const {

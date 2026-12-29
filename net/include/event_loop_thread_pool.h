@@ -20,6 +20,10 @@ public:
 
     EventLoop* next_loop();
 
+    /// @brief   关闭线程池所有线程的事件循环，清空线程池和借用的eventloop
+    void StopAll();
+    
+
 private:
     EventLoop* main_reactor_;
     std::vector<std::unique_ptr<EventLoopThread>> threads_;
