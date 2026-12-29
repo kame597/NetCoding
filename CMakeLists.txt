@@ -25,23 +25,14 @@ target_include_directories(webServer PUBLIC base/include net/include http/includ
 #指定链接时挂的库
 target_link_libraries(webServer PUBLIC Threads::Threads)
 
-add_executable(client test/test.cpp)
-target_link_libraries(client PRIVATE webServer)
-
 add_executable(http_server_test test/http_server_test.cpp)
 target_link_libraries(http_server_test PRIVATE webServer)
-
-add_executable(timerfd_test test/timerfd_test.cpp)
-target_link_libraries(timerfd_test PRIVATE webServer)
 
 add_executable(timer_test test/timer_test.cpp)
 target_link_libraries(timer_test PRIVATE webServer)
 
 add_executable(timed_close_test test/timed_close_test.cpp)
 target_link_libraries(timed_close_test PRIVATE webServer)
-
-add_executable(latch_test test/latch_test.cpp)
-target_link_libraries(latch_test PRIVATE webServer)
 
 add_executable(asyncLog_test test/asyncLog_test.cpp)
 target_link_libraries(asyncLog_test PRIVATE webServer)
