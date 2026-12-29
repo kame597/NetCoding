@@ -19,7 +19,7 @@ public:
     ~TimeStamp();
     explicit TimeStamp(int64_t micro_seconds);  //根据微秒数构造
 
-    bool operator<(const TimeStamp& rhs) const;     // todo 运算符重载
+    bool operator<(const TimeStamp& rhs) const;   
     bool operator==(const TimeStamp& rhs) const;    // 此处运算符重载是为了定时器排序
 
     // 此处AddTime和Now需要直接通过TimeStamp::func()的方式静态调用，因此需要static关键字

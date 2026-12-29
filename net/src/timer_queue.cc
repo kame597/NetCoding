@@ -116,7 +116,7 @@ void TimerQueue::HandleRead(){
  *   @brief
  *   重置更新timerfd_，指向最新的到期任务
  */
-void TimerQueue::ResetTimerfd(TimeStamp timestamp){     //todo 应该加入interval的更新，当前版本先假定interval为0
+void TimerQueue::ResetTimerfd(TimeStamp timestamp){
     int64_t micros = timestamp.microseconds() - TimeStamp::Now().microseconds();
     struct itimerspec spec{};
 
